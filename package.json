@@ -1,0 +1,16 @@
+{
+  "name": "milan-tokens-web",
+  "version": "0.0.04",
+  "private": true,
+  "main": "web.js",
+  "scripts": {
+    "start": "node web.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "mongoose": "^8.8.4"
+  }
+}
