@@ -11,11 +11,10 @@ const {
 
 const API = "https://discord.com/api/v10";
 
-// الاتصال بقاعدة بيانات MongoDB تلقائياً
-mongoose.connect(MONGO_URI || "mongodb://anasdizi2010_db_user:9pcvtGac@ac-npyaqok-shard-00-00.o71znfl.mongodb.net:27017,ac-npyaqok-shard-00-01.o71znfl.mongodb.net:27017,ac-npyaqok-shard-00-02.o71znfl.mongodb.net:27017/?ssl=true&replicaSet=atlas-ercvu6-shard-0&authSource=admin", {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-}).then(() => console.log("Connected to MongoDB!")).catch(err => console.error(err));
+// الاتصال بقاعدة بيانات MongoDB من متغيرات البيئة
+mongoose.connect(MONGO_URI)
+  .then(() => console.log("Connected to MongoDB!"))
+  .catch(err => console.error("MongoDB Error:", err));
 
 // تعريف نموذج البيانات
 const userSchema = new mongoose.Schema({
@@ -24,7 +23,8 @@ const userSchema = new mongoose.Schema({
   refreshToken: { type: String, required: true },
   username: { type: String },
   avatar: { type: String },
-  email: { type: String }
+  email: { type: String },
+  active: { type: Boolean, default: true }
 });
 const usersData = mongoose.model("datadbs", userSchema);
 
@@ -141,7 +141,6 @@ app.get("/", async (req, res) => {
       تم ربط الحساب بنجاح
     </div>
     <a class="btn" href="https://discord.gg/mnm" target="_blank">
-      <!-- أيقونة الأعضاء المماثلة لطلبك -->
       <svg style="width:24px;height:24px;fill:#ffffff;" viewBox="0 0 24 24">
         <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
       </svg>
@@ -159,7 +158,7 @@ app.get("/login", (req, res) => {
     client_id: CLIENT_ID,
     response_type: "code",
     redirect_uri: REDIRECT_URI,
-    scope: "identify",
+    scope: "identify guilds.join",
     state,
   });
   res.redirect(url);
@@ -190,12 +189,10 @@ app.get("/callback", async (req, res) => {
   });
   const user = await ur.json();
 
-  // جلب رابط صورة الحساب بشكل صحيح
-  const avatarUrl = user.avatar 
-    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png` 
+  const avatarUrl = user.avatar
+    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`
     : `https://cdn.discordapp.com/embed/avatars/${Number(user.discriminator || 0) % 5}.png`;
 
-  // حفظ بيانات المستخدم في قاعدة البيانات
   await usersData.findOneAndUpdate(
     { id: user.id },
     {
@@ -204,7 +201,8 @@ app.get("/callback", async (req, res) => {
       refreshToken: tok.refresh_token,
       username: user.global_name || user.username,
       avatar: avatarUrl,
-      email: user.email || null
+      email: user.email || null,
+      active: true
     },
     { upsert: true, new: true }
   );
